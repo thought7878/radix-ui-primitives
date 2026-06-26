@@ -297,6 +297,28 @@ const DialogContentModal = React.forwardRef<DialogContentTypeElement, DialogCont
           // If the event is a right-click, we shouldn't close because
           // it is effectively as if we right-clicked the `Overlay`.
           if (isRightClick) event.preventDefault();
+
+          // When a nested dismissable layer (eg. `Select`) is open inside the
+          // dialog, it disables pointer events on the content, causing clicks
+          // that land on the content to "pass through" to the `Overlay` below.
+          // The `Overlay` is registered as a dismiss surface, so the dialog
+          // would otherwise close. If the pointer event occurred within the
+          // content's bounds, we treat it as an interaction with the content
+          // and prevent the dialog from closing (the nested layer is responsible
+          // for dismissing itself).
+          // See: https://github.com/radix-ui/primitives/issues/3346
+          const content = context.contentRef.current;
+          if (content) {
+            const rect = content.getBoundingClientRect();
+            if (
+              originalEvent.clientX >= rect.left &&
+              originalEvent.clientX <= rect.right &&
+              originalEvent.clientY >= rect.top &&
+              originalEvent.clientY <= rect.bottom
+            ) {
+              event.preventDefault();
+            }
+          }
         })}
         // When focus is trapped, a `focusout` event may still happen.
         // We make sure we don't trigger our `onDismiss` in such case.
